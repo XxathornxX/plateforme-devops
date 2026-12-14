@@ -24,9 +24,66 @@ syncPolicy 	automated avec prune: true et selfHeal: true, comme pour tes autres 
 
 Le chart complet est trop lourd pour un portable. Dans source.helm.values, désactive alertmanager, nodeExporter, kubeStateMetrics, defaultRules.create et la supervision des composants internes (kubeApiServer, kubelet, kubeControllerManager, coreDns, kubeEtcd, kubeScheduler, kubeProxy). Les valeurs complètes sont sur la slide « Installer la supervision ».
 
+```python
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: supervision
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 92.3.1
+    helm:
+      values: |
+        alertmanager:
+          enabled: false
+        nodeExporter:
+          enabled: false
+        kubeStateMetrics:
+          enabled: false
+        defaultRules:
+          create: false
+        kubeApiServer:
+          enabled: false
+        kubelet:
+          enabled: false
+        kubeControllerManager:
+          enabled: false
+        coreDns:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeProxy:
+          enabled: false
+  destination:
+    name: in-cluster
+    namespace: supervision
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+```
+
+
 Commite, pousse, et attends Synced et Healthy (une à deux minutes).
 
-kubectl --context kind-plateforme -n supervision get pods
+```python
+❯ kubectl --context kind-plateforme -n supervision get pods
+
+NAME                                                   READY   STATUS    RESTARTS   AGE
+prometheus-supervision-kube-prometheu-prometheus-0     2/2     Running   0          2m1s
+supervision-grafana-6989578c44-xrvsx                   3/3     Running   0          35s
+supervision-kube-prometheu-operator-764d59f874-7bhkq   1/1     Running   0          2m6s
+
+```
 
 ## 2. Fais collecter les métriques de l'API
 
@@ -71,7 +128,8 @@ Commite, pousse, puis vérifie que la règle est chargée : http://localhost:909
 
 kubectl --context kind-plateforme -n dev port-forward svc/api 8080:80
 curl "localhost:8080/chaos?erreurs=1"
-# puis, dans un autre terminal, du trafic :
+
+###  puis, dans un autre terminal, du trafic :
 while true; do curl -s -o /dev/null localhost:8080/; sleep 0.2; done
 
 Regarde l'alerte dans http://localhost:9090/alerts : inactive, puis pending, puis firing. Regarde le panel Errors monter dans Grafana. Puis remets /chaos?erreurs=0 et observe l'alerte retomber.
@@ -86,7 +144,7 @@ Pièges connus
     Panels vides avec la mention datasource not found : dans le JSON exporté, la source de données doit être {"type": "prometheus", "uid": "prometheus"}.
     L'alerte reste inactive : sans trafic, il n'y a ni requête, ni erreur, ni taux.
 
-✅ Validation : avec 100 % d'erreurs injectées et du trafic, l'alerte BudgetErreurApi passe à firing dans Prometheus en moins de quatre minutes, et le dashboard RED la montre.
+## ✅ Validation : avec 100 % d'erreurs injectées et du trafic, l'alerte BudgetErreurApi passe à firing dans Prometheus en moins de quatre minutes, et le dashboard RED la montre.
 
 Puis, tout commité et poussé, alerte retombée :
 
