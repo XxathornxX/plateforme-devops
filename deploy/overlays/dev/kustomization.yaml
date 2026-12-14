@@ -5,7 +5,5 @@ resources:
 - ../../base
 images:
 - name: api
-  newTag: initial
-- name: ghcr.io/xxathornxx/plateforme-devops
   newName: ghcr.io/xxathornxx/plateforme-devops
   newTag: ca29eea5

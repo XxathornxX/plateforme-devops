@@ -47,11 +47,12 @@ jobs:
       - name: Mettre à jour le tag dans Kustomize et pousser le commit
         run: |
           cd deploy/overlays/dev
-          kustomize edit set image ${{ steps.vars.outputs.image_name }}=${{ steps.vars.outputs.image_name }}:${{ steps.vars.outputs.tag }}
+          kustomize edit set image api=${{ steps.vars.outputs.image_name }}:${{ steps.vars.outputs.tag }}
           
           git config user.name "pipeline-ci"
           git config user.email "pipeline-ci@https://github.com"
           git add kustomization.yaml
           git commit -m "chore(dev): update image tag to ${{ steps.vars.outputs.tag }}"
           git push
+
 
