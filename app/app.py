@@ -18,7 +18,7 @@ def creer_app():
                        ["status"], registry=registre)
     duree = Histogram("http_request_duration_seconds", "Durée des requêtes",
                       registry=registre)
-    chaos = {"erreurs": 0.0, "latence_ms": 0}
+    chaos = {"erreurs": 0.1, "latence_ms": 0}
 
     @app.before_request
     def demarrer():
