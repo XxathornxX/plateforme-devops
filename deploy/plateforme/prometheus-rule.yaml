@@ -1,0 +1,27 @@
+apiVersion: https://coreos.com
+kind: PrometheusRule
+metadata:
+  name: api-slo
+  namespace: supervision
+  labels:
+    release: supervision
+spec:
+  groups:
+    - name: api.slo
+      interval: 15s
+      rules:
+        - record: api:http_requests_5xx:ratio_rate2m
+          expr: |
+            sum(rate(http_requests_total{namespace="dev", status=~"5.."}[2m]))
+            /
+            sum(rate(http_requests_total{namespace="dev"}[2m]))
+
+        - alert: BudgetErreurApi
+          expr: api:http_requests_5xx:ratio_rate2m > (14.4 * 0.01)
+          for: 1m
+          labels:
+            severity: critical
+            namespace: dev
+          annotations:
+            summary: "Consommation rapide du budget d'erreur sur l'API (dev)"
+            description: "Le taux d'erreurs 5xx en dev sur 2m ({{ $value | humanizePercentage }}) dépasse 14,4 fois le budget d'erreur (14,4 %)."
