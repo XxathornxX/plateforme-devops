@@ -5,7 +5,8 @@ resources:
   - ../../base
 images:
   - name: api
-    newTag: initial
+    newName: ghcr.io/xxathornxx/plateforme-devops
+    newTag: ca29eea5
 replicas:
   - name: api
     count: 2
