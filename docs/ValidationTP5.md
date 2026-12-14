@@ -90,10 +90,15 @@ supervision-kube-prometheu-operator-764d59f874-7bhkq   1/1     Running   0      
 Prometheus ne devine pas quoi collecter. Ajoute un ServiceMonitor nommé api dans deploy/base/ (et dans le kustomization.yaml de la base) : il sélectionne le service par son label app: api, port http, chemin /metrics, intervalle 10s.
 
 Vérifie dans l'interface de Prometheus que les targets de dev et de prod sont UP :
-
+```python
 kubectl --context kind-plateforme -n supervision port-forward svc/prometheus-operated 9090:9090
+```
 
+```python
 http://localhost:9090/targets
+```
+
+/plateforme-devops/docs/Copie d'écran_20261214_145524.png
 
 Dans l'onglet Query, essaie : rate(http_requests_total[1m]). Si tout est à zéro, c'est que personne n'appelle l'API : envoie quelques requêtes.
 
