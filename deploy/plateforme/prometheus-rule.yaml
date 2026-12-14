@@ -1,4 +1,4 @@
-apiVersion: https://coreos.com/v1
+apiVersion: https://coreos.com
 kind: PrometheusRule
 metadata:
   name: api-slo
