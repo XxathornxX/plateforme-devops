@@ -4,6 +4,7 @@ metadata:
   name: api
   labels:
     app: api
+    release: supervision
 spec:
   selector:
     matchLabels:
