@@ -71,4 +71,4 @@ Puis, tout tiré, commité et poussé :
 
 curl -fsSL https://raw.githubusercontent.com/DeepSnowNeeL/devops-avance-support/main/verifier.sh | bash
 
-Cases attendues en vert : 1 à 5.
+Cases attendues en vert : 1 à 5..
