@@ -19,6 +19,67 @@ Dans .github/workflows/pipeline.yml. Il se déclenche uniquement sur un push sur
 
 Deux permissions sont nécessaires, à déclarer dans le fichier : contents: write (pousser un commit) et packages: write (pousser une image). Aucun secret à créer : GitHub fournit un token à chaque exécution.
 
+
+```python
+name: Build and Deploy Dev
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'app/**'
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le code du dépôt
+        uses: actions/checkout@v4
+
+      - name: Connexion à GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Préparer les variables (nom d'image en minuscules et tag 8 caractères)
+        id: vars
+        run: |
+          IMAGE_NAME="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
+          TAG="${GITHUB_SHA::8}"
+          echo "image_name=$IMAGE_NAME" >> $GITHUB_OUTPUT
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+
+      - name: Construire et pousser l'image Docker
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app
+          push: true
+          tags: ${{ steps.vars.outputs.image_name }}:${{ steps.vars.outputs.tag }}
+
+      - name: Installer Kustomize
+        uses: imranismail/setup-kustomize@v2
+
+      - name: Mettre à jour le tag dans Kustomize et pousser le commit
+        run: |
+          cd deploy/overlays/dev
+          kustomize edit set image ${{ steps.vars.outputs.image_name }}=${{ steps.vars.outputs.image_name }}:${{ steps.vars.outputs.tag }}
+          
+          git config user.name "pipeline-ci"
+          git config user.email "pipeline-ci@https://github.com"
+          git add kustomization.yaml
+          git commit -m "chore(dev): update image tag to ${{ steps.vars.outputs.tag }}"
+          git push
+
+```
+
 ## 2. Premier passage
 
 Modifie quelque chose de visible dans app/app.py (par exemple la valeur de service), commite, pousse, et suis le pipeline dans l'onglet Actions de ton dépôt.
@@ -31,11 +92,37 @@ cat deploy/overlays/dev/kustomization.yaml`
 
 Tu dois voir un commit de pipeline-ci, et un newTag qui n'est plus initial.
 
+```python
+pipeline-ci | chore(dev): update image tag to ca29eea5
+Szkonz | Premier passage
+Szkonz | Pipeline
+```
+
+```python
+cat deploy/overlays/dev/kustomization.yaml
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dev
+resources:
+- ../../base
+images:
+- name: api
+  newTag: initial
+- name: ghcr.io/xxathornxx/plateforme-devops
+  newName: ghcr.io/xxathornxx/plateforme-devops
+  newTag: ca29eea5
+```
+
 ## 3. Rends l'image accessible
 
 Ton cluster doit pouvoir télécharger l'image sans s'authentifier.
 
+XxathornxX~plateforme-devops~REDKU8.dockerbuild.zip
+
 Sur la page de ton dépôt, colonne de droite, Packages : ouvre le package, puis Package settings, et tout en bas Change visibility, Public.
+
+VOIR Repo
 
 ## 4. Regarde le déploiement se faire
 
