@@ -22,21 +22,60 @@ syncPolicy 	automated avec prune: true et selfHeal: true, comme pour tes autres 
 
 Commite, pousse, et attends que l'application soit Synced et Healthy. Tu n'as lancé aucun helm install : tu as ajouté un fichier dans git.
 
+```python
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sealed-secrets
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.io
+    chart: sealed-secrets
+    targetRevision: 2.20.0
+    helm:
+      values: |
+        fullnameOverride: sealed-secrets-controller
+  destination:
+    name: in-cluster
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+```
+
+```python
+kubectl --context kind-plateforme -n argocd get applications --watch
+NAME             SYNC STATUS   HEALTH STATUS
+api-dev          Synced        Healthy
+api-prod         Synced        Healthy
+racine           Synced        Healthy
+sealed-secrets   Unknown       Healthy
+```
+
 ## 2. Installe le client kubeseal
 
 Télécharge la version 0.40.0 pour ton système sur https://github.com/bitnami/sealed-secrets/releases (ou brew install kubeseal sur macOS), puis vérifie :
 
+```python
 kubeseal --version
+```
 
 ## 3. Scelle un secret
 
+```python
 kubectl create secret generic api-secret --namespace dev \
     --from-literal=JETON=une-valeur-que-tu-choisis \
     --dry-run=client -o yaml \
   | kubeseal --context kind-plateforme --format yaml \
   > deploy/overlays/dev/api-secret-scelle.yaml
+```
 
 Ouvre le fichier produit : c'est un SealedSecret, et ta valeur n'y apparaît pas.
+
+/home/szkonz/Téléchargements/plateforme-devops/deploy/overlays/dev/api-secret-scelle.yaml
 
 ## 4. Branche-le
 
@@ -47,6 +86,9 @@ Ouvre le fichier produit : c'est un SealedSecret, et ta valeur n'y apparaît pas
 kubectl --context kind-plateforme -n dev get sealedsecret,secret
 kubectl --context kind-plateforme -n dev port-forward svc/api 8080:80
 curl localhost:8080/                       # "jeton_present": true
+
+❯ curl localhost:8080/
+{"jeton_present":true,"service":"api","version":"dev"}
 
 Pièges connus
 

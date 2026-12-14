@@ -1,5 +1,5 @@
 
-TP5 : Supervision et SLO
+# TP5 : Supervision et SLO
 
 Durée estimée : ~2h
 
@@ -10,7 +10,8 @@ curl -fsSL https://raw.githubusercontent.com/DeepSnowNeeL/devops-avance-support/
 Objectif : savoir, sans aller voir les logs, si ton API rend le service promis. À la fin, une panne de l'API déclenche une alerte, toute seule.
 
 Les exemples complets sont dans les slides « Prometheus » et « SLO ».
-1. Installe Prometheus et Grafana, par ArgoCD
+
+## 1. Installe Prometheus et Grafana, par ArgoCD
 
 Ajoute deploy/argocd/supervision.yaml : une Application nommée supervision, dont la source est le chart Helm kube-prometheus-stack :
 Champ 	Valeur
@@ -27,17 +28,19 @@ Commite, pousse, et attends Synced et Healthy (une à deux minutes).
 
 kubectl --context kind-plateforme -n supervision get pods
 
-2. Fais collecter les métriques de l'API
+## 2. Fais collecter les métriques de l'API
 
 Prometheus ne devine pas quoi collecter. Ajoute un ServiceMonitor nommé api dans deploy/base/ (et dans le kustomization.yaml de la base) : il sélectionne le service par son label app: api, port http, chemin /metrics, intervalle 10s.
 
 Vérifie dans l'interface de Prometheus que les targets de dev et de prod sont UP :
 
 kubectl --context kind-plateforme -n supervision port-forward svc/prometheus-operated 9090:9090
-# http://localhost:9090/targets
+
+http://localhost:9090/targets
 
 Dans l'onglet Query, essaie : rate(http_requests_total[1m]). Si tout est à zéro, c'est que personne n'appelle l'API : envoie quelques requêtes.
-3. Un dashboard RED, versionné
+
+## 3. Un dashboard RED, versionné
 
 Le dashboard n'est pas créé à la souris dans Grafana : il vit dans git, comme le reste.
 
@@ -52,7 +55,8 @@ kubectl --context kind-plateforme -n supervision get secret grafana \
   -o jsonpath='{.data.admin-password}' | base64 -d ; echo
 
 Le nom du service Grafana dépend de tes valeurs Helm : kubectl -n supervision get svc.
-4. Un SLO et son alerte
+
+## 4. Un SLO et son alerte
 
 Engagement : 99 % des requêtes de dev réussissent (pas de réponse 5xx). Le budget d'erreur est donc de 1 %.
 
@@ -62,7 +66,8 @@ Dans deploy/plateforme/, écris un PrometheusRule qui contient :
     une alerte nommée BudgetErreurApi, qui se déclenche quand cette part dépasse 14,4 fois le budget, pendant 1 minute.
 
 Commite, pousse, puis vérifie que la règle est chargée : http://localhost:9090/rules.
-5. Provoque une panne
+
+## 5. Provoque une panne
 
 kubectl --context kind-plateforme -n dev port-forward svc/api 8080:80
 curl "localhost:8080/chaos?erreurs=1"
