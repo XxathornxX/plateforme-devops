@@ -1,5 +1,5 @@
 
-TP4 : Un secret dans git
+# TP4 : Un secret dans git
 
 Durée estimée : ~30′
 
@@ -8,7 +8,8 @@ Point de départ : le pipeline déploie en dev (TP3). L'API répond "jeton_prese
 Objectif : lui fournir ce secret par git, sans jamais le commiter en clair.
 
 Les exemples complets sont dans les slides « Des secrets dans git ».
-1. Installe le contrôleur, par ArgoCD
+
+## 1. Installe le contrôleur, par ArgoCD
 
 Ajoute un fichier deploy/argocd/sealed-secrets.yaml : une Application nommée sealed-secrets, dont la source n'est pas ton dépôt mais un chart Helm :
 Champ 	Valeur
@@ -20,13 +21,14 @@ destination.namespace 	kube-system
 syncPolicy 	automated avec prune: true et selfHeal: true, comme pour tes autres applications
 
 Commite, pousse, et attends que l'application soit Synced et Healthy. Tu n'as lancé aucun helm install : tu as ajouté un fichier dans git.
-2. Installe le client kubeseal
+
+## 2. Installe le client kubeseal
 
 Télécharge la version 0.40.0 pour ton système sur https://github.com/bitnami/sealed-secrets/releases (ou brew install kubeseal sur macOS), puis vérifie :
 
 kubeseal --version
 
-3. Scelle un secret
+## 3. Scelle un secret
 
 kubectl create secret generic api-secret --namespace dev \
     --from-literal=JETON=une-valeur-que-tu-choisis \
@@ -35,7 +37,8 @@ kubectl create secret generic api-secret --namespace dev \
   > deploy/overlays/dev/api-secret-scelle.yaml
 
 Ouvre le fichier produit : c'est un SealedSecret, et ta valeur n'y apparaît pas.
-4. Branche-le
+
+## 4. Branche-le
 
     Ajoute le fichier scellé aux resources de l'overlay dev (api-secret-scelle.yaml, juste sous ../../base).
     Dans deploy/base/deployment.yaml, fais lire le secret au conteneur avec envFrom et un secretRef vers api-secret, marqué optional: true (en prod, ce secret n'existe pas encore).
@@ -54,7 +57,7 @@ Pièges connus
     Après un terraform destroy puis apply, le secret ne se déchiffre plus : le nouveau contrôleur a une nouvelle clé. Rescelle le secret (étape 3) et commite.
     Tu as commité le Secret en clair par erreur : le supprimer dans un nouveau commit ne suffit pas, il reste dans l'historique. Ici, change simplement la valeur. En entreprise, on révoque le secret.
 
-✅ Validation : l'API répond "jeton_present": true, et ta valeur est introuvable dans le dépôt.
+## ✅ Validation : l'API répond "jeton_present": true, et ta valeur est introuvable dans le dépôt.
 
 git grep "une-valeur-que-tu-choisis"       # aucune ligne
 
