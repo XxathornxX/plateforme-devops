@@ -2,9 +2,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: dev
 resources:
-  - ../../base
-  - api-secret-scelle.yaml
+- ../../base
+- api-secret-scelle.yaml
 images:
-  - name: api
-    newName: ghcr.io/xxathornxx/plateforme-devops
-    newTag: ca29eea5
+- name: api
+  newName: ghcr.io/xxathornxx/plateforme-devops
+  newTag: d5e1a4a2
