@@ -112,6 +112,7 @@ Le dashboard n'est pas créé à la souris dans Grafana : il vit dans git, comme
 Les trois requêtes PromQL sont sur la slide « La méthode RED ». Le plus simple : construis le dashboard dans Grafana, exporte-le en JSON (Share, Export), colle-le dans le ConfigMap, puis supprime la version faite à la main.
 
 kubectl --context kind-plateforme -n supervision port-forward svc/grafana 3000:80
+
 # http://localhost:3000, compte admin
 kubectl --context kind-plateforme -n supervision get secret grafana \
   -o jsonpath='{.data.admin-password}' | base64 -d ; echo
